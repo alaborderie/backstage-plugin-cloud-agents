@@ -25,7 +25,7 @@ Ready means `docker run --rm cloud-agent-runner:dev version` prints `0.1.0-dev`.
 GH_TOKEN="$(gh auth token)" docker run --rm -e GH_TOKEN cloud-agent-runner:dev doctor
 ```
 
-Expect exit 0 and `"ok": true`. For each of `claude`, `codex`, and `opencode`, the report shows `version` and `skills` with `t3-hub`, `poteto-mode`, and `full-send` all `true`, and `skills_commit` is a 40-hex SHA. The check calls no model and passes no harness credential. Without `GH_TOKEN`, `skills_error` says why, and every skill is `false`.
+Expect exit 0 and `"ok": true`. For each of `claude`, `codex`, and `opencode`, the report shows `version` and `skills` with `backstage-agents`, `poteto-mode`, and `full-send` all `true`, and `skills_commit` is a 40-hex SHA. The check calls no model and passes no harness credential. Without `GH_TOKEN`, `skills_error` says why, and every skill is `false`.
 
 ## Drive
 

@@ -370,7 +370,7 @@ describe('hub run prompt', () => {
     });
     expect(hubRunPrompt('Ship a and b', news)).toBe(
       [
-        'Use the backstage-hub skill.',
+        'Use the backstage-agents skill.',
         '',
         'Objective:',
         'Ship a and b',
@@ -384,7 +384,7 @@ describe('hub run prompt', () => {
       ].join('\n'),
     );
     expect(hubRunPrompt('Ship a and b', null)).toBe(
-      'Use the backstage-hub skill.\n\nObjective:\nShip a and b',
+      'Use the backstage-agents skill.\n\nObjective:\nShip a and b',
     );
   });
 });
