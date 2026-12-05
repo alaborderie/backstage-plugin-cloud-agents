@@ -4,8 +4,12 @@
   "private": true,
   "type": "module",
   "description": "Runs one coding agent headless and streams normalized JSONL events.",
-  "bin": { "cloud-agent": "bin/cloud-agent" },
-  "engines": { "node": ">=24.22.3" },
+  "bin": {
+    "cloud-agent": "bin/cloud-agent"
+  },
+  "engines": {
+    "node": ">=24.22.3"
+  },
   "packageManager": "pnpm@12.16.1",
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -14,6 +18,7 @@
     "validate-events": "node scripts/validate-events.ts"
   },
   "devDependencies": {
+    "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
     "@eslint/js": "10.0.1",
     "@types/node": "24.19.2",
     "ajv": "8.20.0",
