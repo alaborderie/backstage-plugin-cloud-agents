@@ -249,7 +249,7 @@ of the contract above ignore unknown fields and unknown event types.
 
 These additions keep the API at version 1. Clients of the contract above ignore
 unknown fields, statuses, and event types. The plugin, the runner, the
-`backstage-hub` skill in `alaborderie/claude-plugins`, and the future
+`backstage-agents` skill in `alaborderie/claude-plugins`, and the future
 `assistant` plugin are built against this text at the same time. None of them
 changes it alone. An executant that needs a change asks the hub.
 
@@ -321,7 +321,7 @@ changes it alone. An executant that needs a change asks the hub.
 The plugin builds every hub run's prompt as:
 
 ```text
-Use the backstage-hub skill.
+Use the backstage-agents skill.
 
 Objective:
 <the hub's prompt>

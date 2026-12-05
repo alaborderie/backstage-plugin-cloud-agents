@@ -223,7 +223,7 @@ describe.each(databases.eachSupportedId())('hubs on %s', databaseId => {
     const run2 = second.runs[1]!.id;
     expect((await runSecret(run2))['prompt.md']).toBe(
       [
-        'Use the backstage-hub skill.',
+        'Use the backstage-agents skill.',
         '',
         'Objective:',
         'Ship a and b',
@@ -419,7 +419,7 @@ describe.each(databases.eachSupportedId())('hubs on %s', databaseId => {
     const second = await agentWhen(hub.id, x => x.runs.length === 2);
     const run2 = second.runs[1]!.id;
     expect((await runSecret(run2))['prompt.md']).toBe(
-      'Use the backstage-hub skill.\n\nObjective:\nShip a and b\n\nMessages from the user:\n- Also do d',
+      'Use the backstage-agents skill.\n\nObjective:\nShip a and b\n\nMessages from the user:\n- Also do d',
     );
     const token2 = (await runSecret(run2)).CLOUD_AGENT_RUN_TOKEN!;
     const stopped = await action(

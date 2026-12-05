@@ -81,7 +81,7 @@ export function hubSections(news: {
 /** The prompt file of a hub run: the skill, the objective, and what is new since the last run. */
 export function hubRunPrompt(objective: string, news: string | null): string {
   return [
-    'Use the backstage-hub skill.',
+    'Use the backstage-agents skill.',
     `Objective:\n${objective}`,
     ...(news ? [news] : []),
   ].join('\n\n');

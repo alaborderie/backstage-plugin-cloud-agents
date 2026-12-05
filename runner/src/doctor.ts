@@ -15,7 +15,7 @@ import { installSkills, installedSkillsCommit } from './skills.ts';
 import { runnerVersion } from './version.ts';
 import { configureGit } from './workspace.ts';
 
-export const DEFAULT_SKILLS = ['t3-hub', 'poteto-mode', 'full-send'];
+export const DEFAULT_SKILLS = ['backstage-agents', 'poteto-mode', 'full-send'];
 
 interface HarnessReport {
   version: string | null;

@@ -77,7 +77,7 @@ The `skills.ready` event reports the installed commit. If the install fails, the
 docker run --rm -e GH_TOKEN ghcr.io/alaborderie/cloud-agent-runner:latest doctor
 ```
 
-`doctor` installs the skills (it needs `GH_TOKEN`), then prints a JSON report and exits 0 when every check passes. For each harness, it reports the CLI version and whether `t3-hub`, `poteto-mode`, and `full-send` are visible to it. `--skill <name>` checks other skills. The checks send no credential and call no model.
+`doctor` installs the skills (it needs `GH_TOKEN`), then prints a JSON report and exits 0 when every check passes. For each harness, it reports the CLI version and whether `backstage-agents`, `poteto-mode`, and `full-send` are visible to it. `--skill <name>` checks other skills. The checks send no credential and call no model.
 
 | Harness | How `doctor` reads the skill list |
 | --- | --- |
