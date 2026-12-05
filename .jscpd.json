@@ -1,0 +1,13 @@
+{
+  "format": ["typescript", "tsx"],
+  "minLines": 10,
+  "minTokens": 50,
+  "threshold": 0.75,
+  "ignore": [
+    "**/*.test.*",
+    "**/__testUtils__/**",
+    "**/dist/**",
+    "**/dist-types/**",
+    "**/node_modules/**"
+  ]
+}

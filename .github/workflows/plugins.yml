@@ -8,6 +8,8 @@ on:
       - package.json
       - yarn.lock
       - .yarnrc.yml
+      - .jscpd.json
+      - .jscpd-baseline.json
       - tsconfig.json
       - runner/schema/**
       - runner/test/streams/**
@@ -20,6 +22,8 @@ on:
       - package.json
       - yarn.lock
       - .yarnrc.yml
+      - .jscpd.json
+      - .jscpd-baseline.json
       - tsconfig.json
       - runner/schema/**
       - runner/test/streams/**
@@ -45,6 +49,7 @@ jobs:
       - run: yarn install --immutable
       - run: yarn tsc
       - run: yarn lint
+      - run: yarn dup:check
       - run: yarn prettier:check
       # The backend tests run on SQLite and on Postgres 16, which testcontainers starts in Docker.
       - run: yarn test
