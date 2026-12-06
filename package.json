@@ -14,6 +14,7 @@
     "clean": "backstage-cli repo clean",
     "test": "backstage-cli repo test",
     "lint": "backstage-cli repo lint",
+    "dup:check": "jscpd --config .jscpd.json --baseline .jscpd-baseline.json --fail-on-new-clones 0 plugins",
     "prettier:check": "prettier --check --ignore-path .gitignore plugins README.md"
   },
   "workspaces": [
@@ -22,9 +23,11 @@
   "devDependencies": {
     "@backstage/cli": "^0.36.7",
     "@backstage/cli-defaults": "^0.1.7",
+    "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
     "@jest/environment-jsdom-abstract": "^30.5.0",
     "@types/jest": "^30.0.0",
     "jest": "^30.5.0",
+    "jscpd": "5.4.3",
     "jsdom": "^27.1.0",
     "prettier": "^2.3.2",
     "typescript": "~5.8.0"

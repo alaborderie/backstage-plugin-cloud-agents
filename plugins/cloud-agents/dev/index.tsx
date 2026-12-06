@@ -1,6 +1,5 @@
 import '@backstage/cli/asset-types';
-// The dev app is an app, so it loads the BUI stylesheet the way an app does.
-// eslint-disable-next-line @backstage/no-ui-css-imports-in-non-frontend
+// eslint-disable-next-line @backstage/no-ui-css-imports-in-non-frontend -- the dev app is an app, so it loads the BUI stylesheet the way an app does
 import '@backstage/ui/css/styles.css';
 import './ember-preview.css';
 import { useEffect } from 'react';

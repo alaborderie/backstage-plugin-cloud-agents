@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import {
   Link,
   Route,
@@ -9,9 +10,10 @@ import { useApi } from '@backstage/frontend-plugin-api';
 import { ButtonLink, Skeleton } from '@backstage/ui';
 import { RiChatNewLine } from '@remixicon/react';
 import type { Conversation } from '@alaborderie/plugin-assistant-common';
+import { useLoad } from '@alaborderie/plugin-cloud-agents-common/react';
 import { assistantApiRef } from '../api';
 import { ago } from '../format';
-import { useLoad, useNow } from '../hooks';
+import { useNow } from '../hooks';
 import { ConversationPane } from './ConversationPane';
 import { ui } from './ui';
 import styles from './Assistant.module.css';
@@ -79,7 +81,8 @@ function ConversationList(props: {
 function AssistantLayout(props: { base: string }) {
   const { conversationId } = useParams();
   const api = useApi(assistantApiRef);
-  const conversations = useLoad(() => api.listConversations(), [api]);
+  const loadConversations = useCallback(() => api.listConversations(), [api]);
+  const conversations = useLoad(loadConversations);
   return (
     <div className={`${ui.scope} ${styles.root}`}>
       <ConversationList

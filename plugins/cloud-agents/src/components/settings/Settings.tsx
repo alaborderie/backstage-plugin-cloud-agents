@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
   Button,
@@ -31,9 +31,10 @@ import type {
   CredentialName,
   CredentialsSummary,
 } from '@alaborderie/plugin-cloud-agents-common';
+import { useLoad } from '@alaborderie/plugin-cloud-agents-common/react';
 import { cloudAgentsApiRef } from '../../api';
 import { ago, shortDate } from '../../format';
-import { useLoad, useNotify, useNow, useTiers } from '../../hooks';
+import { useNotify, useNow, useTiers } from '../../hooks';
 import { InlineAlert, StateMessage, ui, useFocusWhen } from '../ui';
 import styles from './Settings.module.css';
 
@@ -589,7 +590,8 @@ function Tokens(props: { open: Open; setOpen(open: Open): void }) {
   const api = useApi(cloudAgentsApiRef);
   const notify = useNotify();
   const now = useNow(30_000);
-  const tokens = useLoad(() => api.listTokens(), [api]);
+  const loadTokens = useCallback(() => api.listTokens(), [api]);
+  const tokens = useLoad(loadTokens);
   const [name, setName] = useState('');
   const [created, setCreated] = useState<CreatedAccessToken>();
   const [copied, setCopied] = useState(false);
@@ -739,7 +741,8 @@ function Tokens(props: { open: Open; setOpen(open: Open): void }) {
 export function Settings() {
   const api = useApi(cloudAgentsApiRef);
   const location = useLocation();
-  const loaded = useLoad(() => api.getCredentials(), [api]);
+  const loadCredentials = useCallback(() => api.getCredentials(), [api]);
+  const loaded = useLoad(loadCredentials);
   const [summary, setSummary] = useState<CredentialsSummary>();
   const [open, setOpen] = useState<Open>();
   const current = summary ?? loaded.value;
