@@ -1,4 +1,4 @@
-module.exports = require('@backstage/cli/config/eslint-factory')(__dirname, {
+module.exports = require('../eslint-factory')(__dirname, {
   overrides: [
     {
       files: ['src/react.ts'],
