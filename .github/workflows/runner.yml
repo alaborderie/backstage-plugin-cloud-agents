@@ -4,11 +4,15 @@ on:
   pull_request:
     paths:
       - runner/**
+      - .node-version
+      - scripts/check-node-version.mjs
       - .github/workflows/runner.yml
   push:
     branches: [main]
     paths:
       - runner/**
+      - .node-version
+      - scripts/check-node-version.mjs
       - .github/workflows/runner.yml
   workflow_dispatch:
 
@@ -32,9 +36,10 @@ jobs:
           package_json_file: runner/package.json
       - uses: actions/setup-node@v7
         with:
-          node-version: 24.22.3
+          node-version-file: .node-version
           cache: pnpm
           cache-dependency-path: runner/pnpm-lock.yaml
+      - run: node ../scripts/check-node-version.mjs
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
