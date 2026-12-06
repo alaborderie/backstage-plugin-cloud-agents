@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -40,8 +41,9 @@ import {
   type Harness,
   type TierInfo,
 } from '@alaborderie/plugin-cloud-agents-common';
+import { useLoad } from '@alaborderie/plugin-cloud-agents-common/react';
 import { CloudAgentsApiError, cloudAgentsApiRef } from '../../api';
-import { useAgents, useBasePath, useLoad, useTiers } from '../../hooks';
+import { useAgents, useBasePath, useTiers } from '../../hooks';
 import { InlineAlert, Kbd, tierIcon, ui, type Icon } from '../ui';
 import styles from './NewAgent.module.css';
 
@@ -215,7 +217,8 @@ export function NewAgent() {
   const base = useBasePath();
   const tiers = useTiers();
   const agents = useAgents();
-  const credentials = useLoad(() => api.getCredentials(), [api]);
+  const loadCredentials = useCallback(() => api.getCredentials(), [api]);
+  const credentials = useLoad(loadCredentials);
   const issue = useMemo(
     () => issueFromSearch(location.search),
     [location.search],
