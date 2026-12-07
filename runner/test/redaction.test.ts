@@ -364,6 +364,14 @@ test('a made-up GitHub token format is redacted even when no variable holds it',
   assert.ok(!redactString(text, []).includes(token), 'a ghp_ token is replaced');
 });
 
+test('a made-up GitHub token glued to a preceding word character is redacted', () => {
+  for (const glued of [`token=x${GITHUB_SECRET}`, `prefix${GITHUB_SECRET}`, `_${GITHUB_SECRET}`]) {
+    const out = redactString(glued, []);
+    assert.ok(!out.includes(GITHUB_SECRET.slice(4)), out);
+    assert.ok(out.endsWith(REDACTED), out);
+  }
+});
+
 test('the two schema copies are semantically identical', () => {
   const runnerSchema: unknown = JSON.parse(readFileSync(new URL('../schema/events.v1.schema.json', import.meta.url), 'utf8'));
   const pluginSchema: unknown = JSON.parse(
