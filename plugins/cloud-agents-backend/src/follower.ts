@@ -115,6 +115,12 @@ export class Followers {
             );
             continue;
           }
+          if (parsed.event.run_id !== run.id) {
+            this.logger.warn(
+              `Run ${run.id}: skipped an event of another run (${parsed.event.run_id})`,
+            );
+            continue;
+          }
           if (parsed.event.seq <= lastSeq) continue;
           if (parsed.event.seq !== lastSeq + 1) {
             this.logger.warn(

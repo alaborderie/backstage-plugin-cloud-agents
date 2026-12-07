@@ -395,6 +395,19 @@ export class AgentService {
     return this.store.toAgent(await this.ownedAgentRow(owner, id));
   }
 
+  /**
+   * Checks that the agent is the owner's and that `after` is not past its
+   * latest seq. Seqs never go back, so a cursor past the end is a client bug.
+   */
+  async checkResume(owner: string, id: string, after: number): Promise<void> {
+    const row = await this.ownedAgentRow(owner, id);
+    if (after > row.last_seq) {
+      throw new InputError(
+        `Last-Event-ID and after must not be past the latest seq ${row.last_seq}`,
+      );
+    }
+  }
+
   async listAgents(
     owner: string,
     filter: { status?: AgentStatus; parentId?: string; limit?: number },

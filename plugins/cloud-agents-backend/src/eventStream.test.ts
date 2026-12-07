@@ -294,7 +294,7 @@ describe.each(databases.eachSupportedId())(
       expect(fromZero.messages).toEqual(full.messages);
     });
 
-    it('closes a live stream whose Last-Event-ID is ahead of the latest seq, without replaying', async () => {
+    it('answers a Last-Event-ID or after past the latest seq with 400, and resumes one equal to it', async () => {
       await setCredentials();
       kube.script = () => ({
         lines: recordedStream('opencode'),
@@ -314,30 +314,42 @@ describe.each(databases.eachSupportedId())(
           .orderBy('seq', 'desc')
       )[0]!.seq as number;
       const url = `${baseUrl}/agents/${agent.id}/events`;
-      const justAhead = await OpenSse.open(url, {
+      for (const [query, header] of [
+        ['', String(latest + 1)],
+        ['', String(latest + 100)],
+        [`?after=${latest + 1}`, undefined],
+      ] as const) {
+        const response = await fetch(`${url}${query}`, {
+          headers: {
+            Authorization: ALICE,
+            ...(header === undefined ? {} : { 'Last-Event-ID': header }),
+          },
+        });
+        const contentType = response.headers.get('content-type') ?? '';
+        const body = await response.text();
+        expect({ query, header, status: response.status }).toEqual({
+          query,
+          header,
+          status: 400,
+        });
+        expect(contentType).not.toContain('event-stream');
+        expect(body).toContain(`latest seq ${latest}`);
+      }
+
+      const atLatest = await OpenSse.open(url, {
         Authorization: ALICE,
-        'Last-Event-ID': String(latest + 1),
-      });
-      const farAhead = await OpenSse.open(url, {
-        Authorization: ALICE,
-        'Last-Event-ID': String(latest + 100),
+        'Last-Event-ID': String(latest),
       });
       kube.release(runId);
       await agentWhen(agent.id, a => a.status === 'succeeded');
-      await waitFor(async () =>
-        justAhead.closed && farAhead.closed ? true : undefined,
-      );
-
-      expect(justAhead.messages.length).toBeGreaterThan(0);
-      expect(justAhead.messages.every(m => m.id > latest + 1)).toBe(true);
-      expect(justAhead.messages.at(-1)?.data.event).toMatchObject({
+      await waitFor(async () => (atLatest.closed ? true : undefined));
+      expect(atLatest.messages.length).toBeGreaterThan(0);
+      expect(atLatest.messages[0]!.id).toBe(latest + 1);
+      expect(atLatest.messages.at(-1)?.data.event).toMatchObject({
         type: 'agent.status',
         status: 'succeeded',
       });
-      expect(farAhead.messages).toHaveLength(0);
-      expect(farAhead.closed).toBe(true);
-      justAhead.close();
-      farAhead.close();
+      atLatest.close();
     });
 
     it('answers a non-integer or negative Last-Event-ID with 400', async () => {
@@ -530,6 +542,48 @@ describe.each(databases.eachSupportedId())(
       expect(runnerMessages.map(m => m.data.event.seq)).toEqual([
         ...Array(29).keys(),
       ]);
+    });
+
+    it('skips an event stamped with another run id and keeps the genuine one with that seq', async () => {
+      await setCredentials();
+      const lines = recordedStream('opencode');
+      kube.script = () => ({ lines, exitCode: 0, holdAt: 4 });
+      const agent = await createAgent();
+      const runId = agent.runs[0]!.id;
+      await waitFor(async () => {
+        const row = await knex('runs').where({ id: runId }).first();
+        return row?.runner_seq === 3 ? true : undefined;
+      });
+
+      const pod = kube.podOfRun(runId);
+      if (!pod) throw new Error('no pod to script');
+      const genuine = JSON.parse(lines[4]!) as Record<string, unknown>;
+      expect(genuine.seq).toBe(4);
+      pod.events.emit(
+        'line',
+        JSON.stringify({
+          ...genuine,
+          run_id: 'run-from-another-pod',
+          call_id: 'call_foreign',
+        }),
+      );
+      await sleep(100);
+      kube.release(runId);
+
+      await agentWhen(agent.id, a => a.status === 'succeeded');
+      const stream = await readSse(`${baseUrl}/agents/${agent.id}/events`, {
+        Authorization: ALICE,
+      });
+      const runnerEvents = stream.messages
+        .map(m => m.data.event)
+        .filter(e => !e.type.startsWith('agent.'));
+      expect(runnerEvents.map(e => e.seq)).toEqual([...Array(29).keys()]);
+      expect(runnerEvents.every(e => e.run_id === runId)).toBe(true);
+      expect(runnerEvents[4]).toMatchObject({
+        type: 'tool.call',
+        call_id: genuine.call_id,
+      });
+      expect(logs.lines.join('\n')).toContain('another run');
     });
 
     it('stops an agent whose pod never started and starts no pod later', async () => {
