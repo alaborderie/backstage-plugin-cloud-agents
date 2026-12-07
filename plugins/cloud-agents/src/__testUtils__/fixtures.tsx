@@ -4,6 +4,9 @@ import type {
   AgentEventEnvelope,
   AgentRun,
   CredentialsSummary,
+  Digest,
+  DigestAgent,
+  DigestPullRequest,
   PluginEvent,
   RunnerEvent,
 } from '@alaborderie/plugin-cloud-agents-common';
@@ -176,6 +179,52 @@ export const hub = agent({
 
 export const hubFamily = [hub, childAsking, childDone];
 
+/** A digest row for an agent, with the PR and CI the digest reports. */
+export function digestAgent(
+  source: Agent,
+  pr: Partial<DigestPullRequest> | null = null,
+): DigestAgent {
+  const url = pr?.url ?? source.prUrl;
+  return {
+    id: source.id,
+    title: source.title,
+    repo: source.repo,
+    kind: source.kind,
+    status: source.status,
+    updatedAt: source.updatedAt,
+    prUrl: url,
+    pr: url
+      ? { url, state: pr?.state ?? 'open', checks: pr?.checks ?? 'passing' }
+      : null,
+    openQuestions: source.openQuestions.length,
+  };
+}
+
+const noCounts = {
+  needsInput: 0,
+  failed: 0,
+  succeeded: 0,
+  running: 0,
+  stopped: 0,
+  pullRequests: 0,
+  failingChecks: 0,
+};
+
+/** An empty digest, looking back 16 h. */
+export function digest(overrides: Partial<Digest> = {}): Digest {
+  return {
+    since: iso(NOW - 16 * 3_600_000),
+    generatedAt: iso(NOW),
+    counts: { ...noCounts },
+    needsInput: [],
+    failed: [],
+    succeeded: [],
+    running: [],
+    stopped: [],
+    ...overrides,
+  };
+}
+
 export const allAgents = [
   succeeded,
   needsYou,
@@ -244,6 +293,7 @@ export function mockApi(
       async (id: string) => allAgents.find(a => a.id === id) ?? succeeded,
     ),
     createAgent: jest.fn(async () => succeeded),
+    getDigest: jest.fn(async () => digest()),
     reply: jest.fn(async () => {}),
     message: jest.fn(async () => {}),
     stop: jest.fn(async () => {}),

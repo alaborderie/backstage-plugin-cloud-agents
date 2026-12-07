@@ -398,6 +398,7 @@ describe.each(databases.eachSupportedId())('hubs on %s', databaseId => {
       ['cloud-agents:reply-to-agent', false],
       ['cloud-agents:send-agent-message', false],
       ['cloud-agents:stop-agent', false],
+      ['cloud-agents:get-digest', true],
     ]);
   });
 

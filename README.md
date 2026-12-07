@@ -74,7 +74,7 @@ These steps assume the new backend system and the new frontend system, as in a B
        pluginSources: [cloud-agents]
    ```
 
-   `backend.actions.pluginSources` also exposes the six `cloud-agents:*` actions to `@backstage/plugin-mcp-actions-backend` and to other plugins through `actionsServiceRef`.
+   `backend.actions.pluginSources` also exposes the seven `cloud-agents:*` actions to `@backstage/plugin-mcp-actions-backend` and to other plugins through `actionsServiceRef`.
 
 3. With `app.packages: all` in `app-config.yaml`, the frontend discovers the plugin. Otherwise add it to `createApp({ features: [...] })`:
 
@@ -82,7 +82,7 @@ These steps assume the new backend system and the new frontend system, as in a B
    import cloudAgentsPlugin from '@alaborderie/plugin-cloud-agents';
    ```
 
-   The plugin adds the page `/cloud-agents`, a nav item, and the home page widget `home-page-widget:cloud-agents/cloud-agents`, which `@backstage/plugin-home` picks up when the app has it. `@alaborderie/plugin-cloud-agents/alpha` also exports the widget as `cloudAgentsHomeWidget`. On the legacy frontend system, mount `<CloudAgentsPage />` at `/cloud-agents` and add `legacyCloudAgentsPlugin` to the app's plugins.
+   The plugin adds the page `/cloud-agents`, a nav item, and two home page widgets, which `@backstage/plugin-home` picks up when the app has it: `home-page-widget:cloud-agents/cloud-agents`, and `home-page-widget:cloud-agents/digest`, the **Overnight** widget that reads `GET /api/cloud-agents/digest` and shows what agents did since yesterday evening, what needs you, and the CI of the pull requests they opened. `@alaborderie/plugin-cloud-agents/alpha` also exports the widgets as `cloudAgentsHomeWidget` and `cloudAgentsDigestWidget`. On the legacy frontend system, mount `<CloudAgentsPage />` at `/cloud-agents` and add `legacyCloudAgentsPlugin` to the app's plugins.
 
    The UI reads only Backstage UI (BUI) CSS variables, so it follows the app's theme. The app must load `@backstage/ui/css/styles.css`, as apps created from the current template do. Tertiary text reads `--ember-fg-tertiary` and falls back to `--bui-fg-secondary`.
 

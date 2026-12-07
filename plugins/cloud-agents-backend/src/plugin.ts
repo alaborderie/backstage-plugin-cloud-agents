@@ -94,7 +94,7 @@ export const cloudAgentsPlugin = createBackendPlugin({
         });
         agents.onRunStarted = run => followers.follow(run);
 
-        registerActions(actionsRegistry, agents);
+        registerActions(actionsRegistry, agents, credentials, github);
 
         lifecycle.addStartupHook(async () => {
           await followers.resumeAll();

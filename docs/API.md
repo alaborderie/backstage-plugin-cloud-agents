@@ -391,10 +391,12 @@ MCP and other backend plugins call them with `actionsServiceRef`. Ids are
 | `reply-to-agent`     | `{id, questionId, answer}`                   | `{agent}`              |
 | `send-agent-message` | `{id, text}`                                 | `{agent}`              |
 | `stop-agent`         | `{id}`                                       | `{agent}`              |
+| `get-digest`         | `{since?}`                                   | the digest             |
 
 - A user principal acts on that user's agents, with the same rules and errors
   as the HTTP routes.
-- `list-agents` and `get-agent` are marked read-only. The others are not.
+- `list-agents`, `get-agent`, and `get-digest` are marked read-only. The others
+  are not.
 - The pod's hub tools go through the same operations. The plugin should reach
   them through this registry (for example a custom external token handler that
   turns an active hub run token into a principal scoped to that hub's
@@ -495,3 +497,116 @@ These additions keep the API at version 1.
   reaches a browser. It replaces `POST /service/anthropic-key`, whose only
   caller was that backend.
   [docs/ASSISTANT.md](ASSISTANT.md) describes the assistant.
+
+## Additions: the morning digest
+
+These additions keep the API at version 1.
+
+### GET /digest
+
+`GET /digest?since=<ISO>` returns what the user's agents did since `since`.
+Without `since`, the window is the last 16 hours. It takes the same credentials
+as `GET /agents`: Backstage user credentials, or a `cat_` personal access token,
+and it only sees that user's agents.
+
+It answers `400` when `since` is not an ISO date (`since must be an ISO date`),
+is in the future (`since must not be in the future`), or is given more than once
+(`since must be one ISO date`).
+
+```json
+{
+  "since": "2026-12-06T18:00:00.000Z",
+  "generatedAt": "2026-12-07T10:00:00.000Z",
+  "counts": {
+    "needsInput": 1,
+    "failed": 0,
+    "succeeded": 1,
+    "running": 0,
+    "stopped": 0,
+    "pullRequests": 1,
+    "failingChecks": 1
+  },
+  "needsInput": [
+    {
+      "id": "ag_01",
+      "title": "Upgrade the auth client",
+      "repo": "owner/name",
+      "kind": "task",
+      "status": "needs_input",
+      "updatedAt": "2026-12-07T09:40:00.000Z",
+      "prUrl": null,
+      "pr": null,
+      "openQuestions": 1
+    }
+  ],
+  "failed": [],
+  "succeeded": [
+    {
+      "id": "ag_02",
+      "title": "Fix the flaky upload test",
+      "repo": "owner/name",
+      "kind": "task",
+      "status": "succeeded",
+      "updatedAt": "2026-12-07T08:15:00.000Z",
+      "prUrl": "https://github.com/owner/name/pull/42",
+      "pr": {
+        "url": "https://github.com/owner/name/pull/42",
+        "state": "open",
+        "checks": "failing"
+      },
+      "openQuestions": 0
+    }
+  ],
+  "running": [],
+  "stopped": []
+}
+```
+
+Selection and grouping:
+
+- The digest covers every `needs_input` agent, whatever its `updatedAt`, and
+  every agent whose `updatedAt` is at or after `since`.
+- Every group is newest `updatedAt` first: `needsInput` (`needs_input`),
+  `failed`, `succeeded`, `running` (`queued`, `running`, and `waiting`), and
+  `stopped`.
+- `counts` holds the size of each group. `counts.pullRequests` counts the
+  selected agents with a `prUrl`, read or not; `counts.failingChecks` counts
+  those whose `pr.checks` is `failing`.
+- Each entry has the agent's `id`, `title`, `repo`, `kind`, `status`,
+  `updatedAt`, `prUrl`, its `pr`, and `openQuestions`, the number of questions
+  the agent waits on.
+- `since` and `generatedAt` echo the window start and the time the digest was
+  built.
+
+### Pull request state and checks
+
+- The digest reads at most the 20 newest distinct pull request URLs among the
+  selected agents. Every other selected `prUrl` reads
+  `{"state": "unknown", "checks": "unknown"}`.
+- A PR is read with the user's own GitHub credential, in two GitHub calls:
+  `GET /repos/{owner}/{repo}/pulls/{n}` gives its `state` (`merged` when GitHub
+  reports it merged, else `open` or `closed`), then
+  `GET /repos/{owner}/{repo}/commits/{sha}/check-runs?per_page=100` gives the
+  check runs of the PR head.
+- Checks roll up as `none` with no check runs, `failing` when any run's
+  conclusion is `failure`, `cancelled`, `timed_out`, `action_required`, or
+  `startup_failure`, `pending` when any run is not completed, and `passing`
+  otherwise.
+- Each GitHub request times out after 5 s. A request that times out or does not
+  answer successfully, a missing head SHA, and a URL that is not
+  `https://github.com/<owner>/<repo>/pull/<n>` read as `unknown` for the part
+  GitHub could not answer. The digest never fails on a PR it cannot read.
+- Without a usable GitHub credential, every PR reads as `unknown`. A GitHub App
+  token that would expire within 10 minutes is refreshed before the read.
+
+### The `cloud-agents:get-digest` action
+
+- Input `{since?}`, where `since` is an ISO date and defaults to 16 hours ago.
+  Output is the digest object above.
+- It is marked read-only, like `list-agents` and `get-agent`, and it is
+  idempotent.
+- Only a user principal may call it: a hub run's service principal is refused
+  with `NotAllowedError`.
+
+The Overnight home page widget, `home-page-widget:cloud-agents/digest`, calls
+this route.
