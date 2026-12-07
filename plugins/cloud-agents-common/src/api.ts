@@ -262,3 +262,60 @@ export const DEFAULT_TIERS: readonly TierInfo[] = [
   { name: 'sol', harness: 'codex', model: 'gpt-6.1-sol', effort: 'high' },
   { name: 'opus', harness: 'claude', model: 'claude-opus-5-5', effort: 'high' },
 ];
+
+/** Hours a digest looks back when the request gives no `since`. */
+export const DEFAULT_DIGEST_WINDOW_HOURS = 16;
+
+export type DigestPullRequestState = 'open' | 'closed' | 'merged' | 'unknown';
+
+/** CI of the PR head: GitHub check runs rolled up. `unknown` when GitHub could not be read. */
+export type DigestChecks =
+  | 'passing'
+  | 'failing'
+  | 'pending'
+  | 'none'
+  | 'unknown';
+
+export interface DigestPullRequest {
+  url: string;
+  state: DigestPullRequestState;
+  checks: DigestChecks;
+}
+
+export interface DigestAgent {
+  id: string;
+  title: string;
+  repo: string;
+  kind: AgentKind;
+  status: AgentStatus;
+  updatedAt: string;
+  prUrl: string | null;
+  pr: DigestPullRequest | null;
+  openQuestions: number;
+}
+
+export interface DigestCounts {
+  needsInput: number;
+  failed: number;
+  succeeded: number;
+  running: number;
+  stopped: number;
+  pullRequests: number;
+  failingChecks: number;
+}
+
+/**
+ * `GET /digest`: the user's agents updated since `since`, plus every agent that
+ * needs input. Each group is newest first. `running` holds queued, running and
+ * waiting agents.
+ */
+export interface Digest {
+  since: string;
+  generatedAt: string;
+  counts: DigestCounts;
+  needsInput: DigestAgent[];
+  failed: DigestAgent[];
+  succeeded: DigestAgent[];
+  running: DigestAgent[];
+  stopped: DigestAgent[];
+}

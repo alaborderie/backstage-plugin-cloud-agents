@@ -12,6 +12,7 @@ import {
   type CreatedAccessToken,
   type CredentialName,
   type CredentialsSummary,
+  type Digest,
   type PutCredentialRequest,
   readSse,
 } from '@alaborderie/plugin-cloud-agents-common';
@@ -50,6 +51,8 @@ export class CloudAgentsApiError extends Error {
 export interface CloudAgentsApi {
   listAgents(status?: AgentStatus): Promise<Agent[]>;
   getAgent(id: string): Promise<Agent>;
+  /** What the user's agents did since `since`, defaulting to the last 16 h. */
+  getDigest(since?: string): Promise<Digest>;
   createAgent(request: CreateAgentRequest): Promise<Agent>;
   reply(id: string, questionId: string, answer: string): Promise<void>;
   message(id: string, text: string): Promise<void>;
@@ -128,6 +131,12 @@ export class CloudAgentsClient implements CloudAgentsApi {
 
   getAgent(id: string): Promise<Agent> {
     return this.json(`/agents/${encodeURIComponent(id)}`);
+  }
+
+  getDigest(since?: string): Promise<Digest> {
+    return this.json(
+      since ? `/digest?since=${encodeURIComponent(since)}` : '/digest',
+    );
   }
 
   createAgent(request: CreateAgentRequest): Promise<Agent> {

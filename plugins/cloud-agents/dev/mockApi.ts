@@ -7,12 +7,16 @@ import type {
   CreatedAccessToken,
   CredentialName,
   CredentialsSummary,
+  Digest,
+  DigestAgent,
+  DigestChecks,
   PluginEvent,
   PutCredentialRequest,
   RunReason,
   RunnerEvent,
 } from '@alaborderie/plugin-cloud-agents-common';
 import {
+  DEFAULT_DIGEST_WINDOW_HOURS,
   DEFAULT_TIERS,
   isTerminalAgentStatus,
   summarizeToolInput,
@@ -1132,6 +1136,28 @@ export class MockCloudAgentsApi implements CloudAgentsApi {
     return agent;
   }
 
+  /** The digest row of an agent, with a plausible CI roll-up of its PR. */
+  private digestAgent(agent: Agent): DigestAgent {
+    let checks: DigestChecks = 'passing';
+    if (agent.status === 'failed') checks = 'failing';
+    else if (agent.status === 'running' || agent.status === 'queued')
+      checks = 'pending';
+    const pr: DigestAgent['pr'] = agent.prUrl
+      ? { url: agent.prUrl, state: 'open', checks }
+      : null;
+    return {
+      id: agent.id,
+      title: agent.title,
+      repo: agent.repo,
+      kind: agent.kind,
+      status: agent.status,
+      updatedAt: agent.updatedAt,
+      prUrl: agent.prUrl,
+      pr,
+      openQuestions: agent.openQuestions.length,
+    };
+  }
+
   /* ----- CloudAgentsApi ----- */
 
   async listAgents(status?: AgentStatus): Promise<Agent[]> {
@@ -1145,6 +1171,46 @@ export class MockCloudAgentsApi implements CloudAgentsApi {
   async getAgent(id: string): Promise<Agent> {
     await later(150);
     return this.view(this.mock(id));
+  }
+
+  async getDigest(since?: string): Promise<Digest> {
+    await later(200);
+    const asked = since ? Date.parse(since) : NaN;
+    const cutoff = Number.isNaN(asked)
+      ? Date.now() - DEFAULT_DIGEST_WINDOW_HOURS * 3_600_000
+      : asked;
+    const agents = [...this.agents.values()]
+      .map(m => this.digestAgent(this.view(m)))
+      .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+    const happened = agents.filter(
+      a => a.status === 'needs_input' || Date.parse(a.updatedAt) >= cutoff,
+    );
+    const of = (...statuses: AgentStatus[]) =>
+      happened.filter(a => statuses.includes(a.status));
+    const needsInput = of('needs_input');
+    const failed = of('failed');
+    const succeeded = of('succeeded');
+    const running = of('queued', 'running', 'waiting');
+    const stopped = of('stopped');
+    const withPr = agents.filter(a => a.pr);
+    return {
+      since: iso(cutoff),
+      generatedAt: iso(Date.now()),
+      counts: {
+        needsInput: needsInput.length,
+        failed: failed.length,
+        succeeded: succeeded.length,
+        running: running.length,
+        stopped: stopped.length,
+        pullRequests: withPr.length,
+        failingChecks: withPr.filter(a => a.pr?.checks === 'failing').length,
+      },
+      needsInput,
+      failed,
+      succeeded,
+      running,
+      stopped,
+    };
   }
 
   async createAgent(request: CreateAgentRequest): Promise<Agent> {

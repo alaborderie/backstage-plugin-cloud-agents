@@ -3,5 +3,5 @@
  *
  * @packageDocumentation
  */
-export { cloudAgentsHomeWidget } from './widget';
+export { cloudAgentsHomeWidget, cloudAgentsDigestWidget } from './widget';
 export { cloudAgentsPlugin as default } from './plugin';

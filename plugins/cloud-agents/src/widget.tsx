@@ -22,3 +22,26 @@ export const cloudAgentsHomeWidget = HomePageWidgetBlueprint.make({
       })),
   },
 });
+
+/**
+ * The Overnight home page widget: what the user's agents did since yesterday
+ * evening, what needs them, and the CI of the pull requests they opened.
+ *
+ * @alpha
+ */
+export const cloudAgentsDigestWidget = HomePageWidgetBlueprint.make({
+  name: 'digest',
+  params: {
+    title: 'Overnight',
+    description:
+      'What your cloud agents did since yesterday evening: what needs you, what failed, and the CI of the pull requests they opened.',
+    layout: {
+      width: { minColumns: 4, defaultColumns: 5 },
+      height: { minRows: 3, defaultRows: 4 },
+    },
+    components: () =>
+      import('./components/widget/DigestWidget').then(m => ({
+        Content: m.DigestWidget,
+      })),
+  },
+});

@@ -243,6 +243,27 @@ export class CredentialService {
   }
 
   /**
+   * The user's GitHub token for reads outside a run, such as the digest, or
+   * `null` when they have no GitHub token that can still be refreshed.
+   */
+  async githubTokenForReading(owner: string): Promise<string | null> {
+    try {
+      // `githubToken` takes a harness only to label its MissingCredentialError;
+      // this caller is not a run and swallows that error, so the label never
+      // reaches anyone. 'opencode' stands in for it.
+      return await this.githubToken(
+        owner,
+        'opencode',
+        GITHUB_MIN_LIFETIME_MS,
+        false,
+      );
+    } catch (error) {
+      if (error instanceof MissingCredentialError) return null;
+      throw error;
+    }
+  }
+
+  /**
    * GitHub invalidates a GitHub App user token when it is refreshed, and other
    * runs of the user may hold it. So a refresh happens only when the token
    * would expire within `minLifetimeMs`, or when GitHub rejects it, and only
