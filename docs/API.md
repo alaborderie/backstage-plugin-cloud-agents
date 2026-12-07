@@ -98,7 +98,11 @@ List (newest first, `?status=` filter) and read.
 - Plugin events use the same envelope with `event.type` in the `agent.*`
   namespace: `agent.status` (`{status}`), `agent.run_started` (`{runId, reason: "initial|reply|message"}`).
 - Resume with `Last-Event-ID` or `?after=<seq>`: the plugin replays stored
-  events after that seq, then streams live ones.
+  events after that seq, then streams live ones. A seq past the agent's latest
+  answers `400` before the stream opens; a seq equal to it replays nothing and
+  streams live events.
+- The plugin stores only runner events whose `run_id` is the run's id; it skips
+  and logs any other.
 - When the agent reaches a terminal status (`succeeded | failed | stopped`) the
   plugin sends that last `agent.status` and closes the stream. `needs_input` is
   not terminal.
@@ -138,12 +142,17 @@ owned by the Job so it is deleted with it.
 ## Deployment env (set by k3s-ovh-config)
 
 `AUTH_GITHUB_CLIENT_ID`, `AUTH_GITHUB_CLIENT_SECRET` (the GitHub App's OAuth
-credentials, also used by `/me/github/connect`), `GITHUB_APP_ID`,
-`GITHUB_APP_PRIVATE_KEY`, `CLOUD_AGENTS_ENCRYPTION_KEY`,
+credentials, also used by `/me/github/connect`), `GITHUB_APP_ID` and
+`GITHUB_APP_PRIVATE_KEY` (set, but the plugin does not read them),
+`CLOUD_AGENTS_ENCRYPTION_KEY`,
 `CLOUD_AGENTS_NAMESPACE` (`cloud-agents`), `CLOUD_AGENTS_RUNNER_IMAGE`,
-`BACKEND_SECRET`, `POSTGRES_HOST|PORT|USER|PASSWORD`. Backstage runs in-cluster
-with a ServiceAccount allowed to manage Jobs, Pods, Pods/log, and Secrets in
-`CLOUD_AGENTS_NAMESPACE` only.
+`CLOUD_AGENTS_RUNNER_BACKEND_URL` (optional; the runner GitHub-token route, and
+required for hubs), `BACKEND_SECRET`, `POSTGRES_HOST|PORT|USER|PASSWORD`.
+Backstage runs in-cluster with a ServiceAccount allowed, in
+`CLOUD_AGENTS_NAMESPACE` only, to create, get, patch, and delete Jobs, create
+Secrets, list Events and Pods, and get Pods/log. The `backstage-cloud-agents`
+Role under [Kubernetes requirements](../README.md#kubernetes-requirements) is
+the exact list.
 
 ## Additions granted by the hub (2026-11-04 13:50 UTC)
 

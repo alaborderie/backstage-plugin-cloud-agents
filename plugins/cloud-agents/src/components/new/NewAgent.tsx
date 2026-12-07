@@ -246,6 +246,7 @@ export function NewAgent() {
   const [repoError, setRepoError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const repoFieldRef = useRef<HTMLDivElement>(null);
   const advancedId = useId();
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) =>
@@ -299,6 +300,7 @@ export function NewAgent() {
           ? `${repo} is not a repository. Write it as owner/name.`
           : 'Choose a repository.',
       );
+      repoFieldRef.current?.querySelector('input')?.focus();
       return;
     }
     setRepoError(undefined);
@@ -406,7 +408,7 @@ export function NewAgent() {
             className={styles.prompt}
             isRequired
           />
-          <div>
+          <div ref={repoFieldRef}>
             <Combobox
               label="Repository"
               description={

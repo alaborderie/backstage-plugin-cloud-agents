@@ -226,7 +226,7 @@ export function createRouter(deps: RouterDeps): express.Router {
     if (!Number.isInteger(after) || after < 0) {
       throw new InputError('Last-Event-ID and after must be a seq');
     }
-    await agents.getAgent(owner, req.params.id);
+    await agents.checkResume(owner, req.params.id, after);
 
     res.status(200);
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');

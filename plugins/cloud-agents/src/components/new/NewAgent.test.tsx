@@ -209,6 +209,23 @@ describe('new agent form', () => {
     ).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['', 'Choose a repository.'],
+    ['not a repo', 'not a repo is not a repository. Write it as owner/name.'],
+  ])(
+    'focuses the repository field when %j fails validation',
+    async (repo, message) => {
+      await renderRoot(mockApi(), '/cloud-agents/new');
+      await userEvent.type(prompt(), 'p');
+      if (repo) await userEvent.type(repository(), repo);
+      await userEvent.keyboard('{Escape}');
+      await userEvent.click(start());
+
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(repository()).toHaveFocus();
+    },
+  );
+
   describe('from an issue deep link', () => {
     const path =
       '/cloud-agents/new?repo=acme/garden-app&issue=42&title=Fix%20the%20login%20redirect';
