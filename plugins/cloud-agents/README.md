@@ -7,7 +7,7 @@ The frontend plugin of cloud agents, built on Backstage UI. It adds the page `/c
 - the new agent form, which checks your credentials before Start and accepts `?repo=<owner>/<name>&issue=<number>&title=<title>`;
 - the settings page, where each user sets their credentials and creates personal access tokens.
 
-It also adds a Cloud agents widget for the home page (`@backstage/plugin-home`), also exported from `@alaborderie/plugin-cloud-agents/alpha`.
+It also adds two home page widgets (`@backstage/plugin-home`), also exported from `@alaborderie/plugin-cloud-agents/alpha`: **Cloud agents**, and **Overnight** (`home-page-widget:cloud-agents/digest`), which shows what agents did since yesterday evening and the CI of the pull requests they opened.
 
 On the new frontend system, `app.packages: all` discovers the plugin. Otherwise add the default export to `createApp({ features })`. On the legacy frontend system, mount `<CloudAgentsPage />` at `/cloud-agents` and add `legacyCloudAgentsPlugin` to the app's plugins.
 

@@ -14,6 +14,7 @@ import {
 import {
   AGENT_KINDS,
   AGENT_STATUSES,
+  DEFAULT_DIGEST_WINDOW_HOURS,
   HARNESSES,
   type AccessToken,
   type CreatedAccessToken,
@@ -22,11 +23,13 @@ import type { AgentService } from './agents';
 import type { CloudAgentsConfig } from './config';
 import { MissingCredentialError, type CredentialService } from './credentials';
 import { randomToken, sha256Hex } from './crypto';
+import { digestFor } from './digest';
 import type { GithubClient } from './github';
 import { nowIso, type EventRow, type Store } from './store';
 
 const PING_INTERVAL_MS = 15_000;
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
 const TOKEN_PREFIX = 'cat_';
 
 const nonEmpty = z.string().trim().min(1);
@@ -182,6 +185,31 @@ export function createRouter(deps: RouterDeps): express.Router {
         ...(parentId !== undefined && { parentId }),
       }),
     );
+  });
+
+  /**
+   * What the user's agents did since `since` (default 16 hours ago): each
+   * group newest first, the open questions of each agent, and the state and CI
+   * of the pull requests they opened.
+   */
+  router.get('/digest', async (req, res) => {
+    const owner = await ownerOf(req);
+    const now = Date.now();
+    const requested = req.query.since;
+    let since = new Date(now - DEFAULT_DIGEST_WINDOW_HOURS * HOUR_MS);
+    if (typeof requested === 'string') {
+      const at = new Date(requested);
+      if (Number.isNaN(at.getTime())) {
+        throw new InputError('since must be an ISO date');
+      }
+      if (at.getTime() > now) {
+        throw new InputError('since must not be in the future');
+      }
+      since = at;
+    } else if (requested !== undefined) {
+      throw new InputError('since must be one ISO date');
+    }
+    res.json(await digestFor(owner, since, { agents, credentials, github }));
   });
 
   router.get('/agents/:id', async (req, res) => {

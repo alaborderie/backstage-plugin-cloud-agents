@@ -14,7 +14,7 @@ import {
 import { RiRobot2Line } from '@remixicon/react';
 import { CloudAgentsClient, cloudAgentsApiRef } from './api';
 import { rootRouteRef } from './routes';
-import { cloudAgentsHomeWidget } from './widget';
+import { cloudAgentsHomeWidget, cloudAgentsDigestWidget } from './widget';
 import { cloudAgentsEntityAction } from './entityAction';
 
 const cloudAgentsApi = ApiBlueprint.make({
@@ -53,6 +53,7 @@ export const cloudAgentsPlugin = createFrontendPlugin({
     cloudAgentsApi,
     cloudAgentsPage,
     cloudAgentsHomeWidget,
+    cloudAgentsDigestWidget,
     cloudAgentsEntityAction,
   ],
 });

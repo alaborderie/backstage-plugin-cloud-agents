@@ -7,6 +7,7 @@ import { InputError, NotAllowedError } from '@backstage/errors';
 import {
   AGENT_KINDS,
   AGENT_STATUSES,
+  DEFAULT_DIGEST_WINDOW_HOURS,
   type Agent,
   type AgentKind,
   type AgentStatus,
@@ -17,6 +18,9 @@ type Zod = Parameters<
   ActionsRegistryActionOptions<never, never>['schema']['input']
 >[0];
 import type { Actor, AgentService } from './agents';
+import type { CredentialService } from './credentials';
+import { digestFor } from './digest';
+import type { GithubClient } from './github';
 import { HUB_RUN_SUBJECT_PREFIX } from './runTokens';
 
 /**
@@ -70,14 +74,59 @@ function plain(agent: Agent): AgentOutput {
   return agent as unknown as AgentOutput;
 }
 
+/** One digest entry: the agent, its PR, and how many questions it waits on. */
+function digestAgentSchema(z: Zod) {
+  return z.object({
+    id: z.string(),
+    title: z.string(),
+    repo: z.string(),
+    kind: z.string(),
+    status: z.string(),
+    updatedAt: z.string(),
+    prUrl: z.string().nullable(),
+    pr: z
+      .object({
+        url: z.string(),
+        state: z.string(),
+        checks: z.string(),
+      })
+      .nullable(),
+    openQuestions: z.number(),
+  });
+}
+
+/** The shape of `Digest`, from `@alaborderie/plugin-cloud-agents-common`. */
+function digestSchema(z: Zod) {
+  return z.object({
+    since: z.string(),
+    generatedAt: z.string(),
+    counts: z.object({
+      needsInput: z.number(),
+      failed: z.number(),
+      succeeded: z.number(),
+      running: z.number(),
+      stopped: z.number(),
+      pullRequests: z.number(),
+      failingChecks: z.number(),
+    }),
+    needsInput: z.array(digestAgentSchema(z)),
+    failed: z.array(digestAgentSchema(z)),
+    succeeded: z.array(digestAgentSchema(z)),
+    running: z.array(digestAgentSchema(z)),
+    stopped: z.array(digestAgentSchema(z)),
+  });
+}
+
 /**
- * Registers the six `cloud-agents:*` actions of docs/API.md. They call the
+ * Registers the seven `cloud-agents:*` actions of docs/API.md. They call the
  * same AgentService methods as the HTTP routes, so a user gets the same rules
  * and errors.
  */
 export function registerActions(
   registry: ActionsRegistryService,
   agents: AgentService,
+  credentialService: CredentialService,
+  github: GithubClient,
 ): void {
   registry.register({
     name: 'create-agent',
@@ -252,6 +301,48 @@ export function registerActions(
       });
       return {
         output: { agent: plain(await agents.getAgent(actor.owner, input.id)) },
+      };
+    },
+  });
+
+  registry.register({
+    name: 'get-digest',
+    title: 'Get the overnight digest',
+    description:
+      'Summarises what your cloud agents did since `since` (default 16 hours ago): needs-input, failed, succeeded, running and stopped agents newest first, each with its open questions and the state and CI of the pull request it opened. Reads GitHub for at most the 20 newest pull requests; without a GitHub token their state and checks read as unknown.',
+    attributes: { readOnly: true, destructive: false, idempotent: true },
+    schema: {
+      input: z =>
+        z.object({
+          since: z
+            .string()
+            .optional()
+            .describe('ISO date to look back to; default 16 hours ago'),
+        }),
+      output: z => digestSchema(z),
+    },
+    action: async ({ input, credentials: caller }) => {
+      const actor = await actorOf(agents, caller);
+      if (actor.type !== 'user') {
+        throw new NotAllowedError('The digest is personal to a user');
+      }
+      const now = Date.now();
+      let since = new Date(now - DEFAULT_DIGEST_WINDOW_HOURS * 60 * 60 * 1000);
+      if (input.since !== undefined) {
+        since = new Date(input.since);
+        if (Number.isNaN(since.getTime())) {
+          throw new InputError('since must be an ISO date');
+        }
+        if (since.getTime() > now) {
+          throw new InputError('since must not be in the future');
+        }
+      }
+      return {
+        output: await digestFor(actor.owner, since, {
+          agents,
+          credentials: credentialService,
+          github,
+        }),
       };
     },
   });

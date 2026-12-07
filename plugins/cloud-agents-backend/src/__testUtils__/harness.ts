@@ -69,6 +69,13 @@ export interface FakeGithub {
   logins: Map<string, string>;
   codes: Map<string, string>;
   tokenRequests: Array<Record<string, string>>;
+  /** PRs keyed `owner/name#n`, as the digest reads them. */
+  pulls: Map<
+    string,
+    { state: 'open' | 'closed'; merged: boolean; headSha: string }
+  >;
+  /** Check runs keyed by head sha. */
+  checkRuns: Map<string, Array<{ status: string; conclusion: string | null }>>;
   /** `expires_in` of the next tokens issued, in seconds. */
   expiresIn: number;
   /** How long the token endpoint takes to answer, in ms. */
@@ -86,22 +93,57 @@ export async function startFakeGithub(): Promise<FakeGithub> {
     logins: new Map(),
     codes: new Map(),
     tokenRequests: [],
+    pulls: new Map(),
+    checkRuns: new Map(),
     expiresIn: 28800,
     tokenDelayMs: 0,
     reset() {
-      for (const map of [fake.logins, fake.codes, accessOfRefresh]) map.clear();
+      for (const map of [
+        fake.logins,
+        fake.codes,
+        accessOfRefresh,
+        fake.pulls,
+        fake.checkRuns,
+      ])
+        map.clear();
       fake.tokenRequests.length = 0;
       fake.expiresIn = 28800;
       fake.tokenDelayMs = 0;
       issued = 0;
     },
   };
-  const { logins, codes, tokenRequests } = fake;
+  const { logins, codes, tokenRequests, pulls, checkRuns } = fake;
   const server: Server = createServer(async (req, res) => {
     res.setHeader('Content-Type', 'application/json');
     const token = (req.headers.authorization ?? '').replace(/^Bearer /, '');
     if (req.url === '/user' && logins.has(token)) {
       res.end(JSON.stringify({ login: logins.get(token) }));
+      return;
+    }
+    const path = new URL(req.url ?? '/', 'http://fake').pathname;
+    const pull = /^\/repos\/([^/]+)\/([^/]+)\/pulls\/(\d+)$/.exec(path);
+    if (pull && logins.has(token)) {
+      const entry = pulls.get(`${pull[1]}/${pull[2]}#${pull[3]}`);
+      if (!entry) {
+        res.statusCode = 404;
+        res.end('{}');
+        return;
+      }
+      res.end(
+        JSON.stringify({
+          state: entry.state,
+          merged: entry.merged,
+          head: { sha: entry.headSha },
+        }),
+      );
+      return;
+    }
+    const checks =
+      /^\/repos\/([^/]+)\/([^/]+)\/commits\/([^/]+)\/check-runs$/.exec(path);
+    if (checks && logins.has(token)) {
+      res.end(
+        JSON.stringify({ check_runs: checkRuns.get(checks[3] ?? '') ?? [] }),
+      );
       return;
     }
     if (req.url === '/login/oauth/access_token' && req.method === 'POST') {

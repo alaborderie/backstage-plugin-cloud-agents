@@ -155,7 +155,7 @@ it('authenticates a hub run token through backend.auth.externalAccess for the ac
     expect(
       ((await actions.json()) as { actions: Array<{ id: string }> }).actions
         .length,
-    ).toBe(6);
+    ).toBe(7);
   } finally {
     await backend.stop();
     await kube.stop();

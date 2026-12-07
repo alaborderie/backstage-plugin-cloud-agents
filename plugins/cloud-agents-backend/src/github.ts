@@ -1,3 +1,7 @@
+import type {
+  DigestChecks,
+  DigestPullRequest,
+} from '@alaborderie/plugin-cloud-agents-common';
 import type { GithubAppConfig } from './config';
 
 export interface GithubTokens {
@@ -18,6 +22,40 @@ interface TokenResponse {
 
 function expiresAt(seconds: number | undefined, now: number): string | null {
   return seconds ? new Date(now + seconds * 1000).toISOString() : null;
+}
+
+/** A GitHub PR page, the only URL shape the digest reads. */
+const PR_URL = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/pull\/(\d+)\/?$/;
+
+/** Conclusions that make a PR's CI `failing`, whatever else it holds. */
+const FAILED_CONCLUSIONS = new Set([
+  'failure',
+  'cancelled',
+  'timed_out',
+  'action_required',
+  'startup_failure',
+]);
+
+interface CheckRun {
+  status?: string;
+  conclusion?: string | null;
+}
+
+/** GitHub's PR state, narrowed to the values the digest reports. */
+function openOrClosed(state: string | undefined): DigestPullRequest['state'] {
+  return state === 'open' || state === 'closed' ? state : 'unknown';
+}
+
+/** GitHub check runs of a PR head, rolled up as the digest reports them. */
+function rollupChecks(runs: CheckRun[]): DigestChecks {
+  if (runs.length === 0) return 'none';
+  if (
+    runs.some(run => run.conclusion && FAILED_CONCLUSIONS.has(run.conclusion))
+  ) {
+    return 'failing';
+  }
+  if (runs.some(run => run.status !== 'completed')) return 'pending';
+  return 'passing';
 }
 
 /**
@@ -91,6 +129,58 @@ export class GithubClient {
       grant_type: 'refresh_token',
       refresh_token: refreshToken,
     });
+  }
+
+  /**
+   * One PR and the rolled-up CI of its head, for the digest. Any part GitHub
+   * does not answer for, within 5 s, reads as `unknown`; this never throws.
+   */
+  async pullRequest(token: string, url: string): Promise<DigestPullRequest> {
+    const match = PR_URL.exec(url);
+    if (!match) return { url, state: 'unknown', checks: 'unknown' };
+    const owner = match[1];
+    const name = match[2];
+    const number = match[3];
+    if (!owner || !name || !number) {
+      return { url, state: 'unknown', checks: 'unknown' };
+    }
+    const repository = `${owner}/${name}`;
+    const pull = await this.read<{
+      state?: string;
+      merged?: boolean;
+      head?: { sha?: string };
+    }>(token, `repos/${repository}/pulls/${number}`);
+    if (!pull) return { url, state: 'unknown', checks: 'unknown' };
+    const state = pull.merged === true ? 'merged' : openOrClosed(pull.state);
+    const sha = pull.head?.sha;
+    if (!sha) return { url, state, checks: 'unknown' };
+    const runs = await this.read<{ check_runs?: CheckRun[] }>(
+      token,
+      `repos/${repository}/commits/${sha}/check-runs?per_page=100`,
+    );
+    return {
+      url,
+      state,
+      checks: runs ? rollupChecks(runs.check_runs ?? []) : 'unknown',
+    };
+  }
+
+  /** A GitHub API GET's JSON body, or `undefined` if it did not answer in time. */
+  private async read<T>(token: string, path: string): Promise<T | undefined> {
+    try {
+      const response = await fetch(new URL(path, `${this.apiBaseUrl}/`), {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${token}`,
+          'User-Agent': 'backstage-plugin-cloud-agents',
+        },
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!response.ok) return undefined;
+      return (await response.json()) as T;
+    } catch {
+      return undefined;
+    }
   }
 
   private getUser(token: string): Promise<Response> {
