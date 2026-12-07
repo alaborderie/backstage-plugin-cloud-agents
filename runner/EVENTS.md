@@ -192,7 +192,7 @@ On a hub run, when the plugin sets `CLOUD_AGENT_KIND=hub` and `CLOUD_AGENT_API_U
 
 ## Credentials
 
-The runner replaces every occurrence of a credential value with `[REDACTED]` in each event, in the `--raw-out` file, and on stderr. The credentials are the values of `GH_TOKEN`, `GITHUB_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `CODEX_API_KEY`, `OPENCODE_API_KEY`, and `CLOUD_AGENT_RUN_TOKEN`, and every string of eight or more characters in the file that `CODEX_AUTH_JSON` names. The runner also redacts every string in a GitHub token format (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`, or `github_pat_` and at least 20 more characters), because a token fetched during the run is in no variable.
+The runner replaces every occurrence of a credential value with `[REDACTED]` in each event, in the `--raw-out` file, and on stderr. The credentials are the values of `GH_TOKEN`, `GITHUB_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `CODEX_API_KEY`, `OPENCODE_API_KEY`, and `CLOUD_AGENT_RUN_TOKEN`, and every string in the file that `CODEX_AUTH_JSON` names; a credential value shorter than eight characters is not redacted. The runner also redacts every string in a GitHub token format (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`, or `github_pat_` and at least 20 more characters), because a token fetched during the run is in no variable.
 
 ## Mapping from each harness
 

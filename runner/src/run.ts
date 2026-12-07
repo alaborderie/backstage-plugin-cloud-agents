@@ -10,7 +10,7 @@ import { ASK_TOOL, NO_REPLY, questionEvents } from './harnesses/types.ts';
 import { callHubTool, hubContext, isHubTool } from './hub-tools.ts';
 import type { Harness, RunSpec } from './harnesses/types.ts';
 import { baseEnv, runProc } from './proc.ts';
-import { collectSecrets, redactString } from './redact.ts';
+import { collectSecrets, redactDeep, redactString } from './redact.ts';
 import { SKILLS_SOURCE, installSkills, installedSkillsCommit } from './skills.ts';
 import { runnerVersion } from './version.ts';
 import { githubEnv, githubToken } from './github-token.ts';
@@ -72,10 +72,10 @@ async function runHarness(
       try {
         parsed = JSON.parse(line);
       } catch {
-        if (line.trim() !== '') emitter.emit({ type: 'log', level: 'info', source: 'harness', message: line.slice(0, 2000) });
+        if (line.trim() !== '') emitter.emit({ type: 'log', level: 'info', source: 'harness', message: redactString(line, secrets).slice(0, 2000) });
         return;
       }
-      for (const body of translator.translate(parsed)) emitter.emit(body);
+      for (const body of translator.translate(redactDeep(parsed, secrets))) emitter.emit(body);
     },
     onStderrLine: (line) => {
       if (line.trim() !== '') lastStderr = line;

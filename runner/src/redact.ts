@@ -52,7 +52,7 @@ export function redactDeep(value: unknown, secrets: readonly string[]): unknown 
   if (typeof value === 'string') return redactString(value, secrets);
   if (Array.isArray(value)) return value.map((item) => redactDeep(item, secrets));
   if (value !== null && typeof value === 'object') {
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, redactDeep(v, secrets)]));
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [redactString(k, secrets), redactDeep(v, secrets)]));
   }
   return value;
 }
