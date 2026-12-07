@@ -329,4 +329,4 @@ yarn build
 
 ### Release
 
-`.github/workflows/plugins.yml` runs the checks on every pull request that touches the plugins. On `main`, it publishes the three packages to npm when the repository has an `NPM_TOKEN` secret, and skips publishing when it does not. It publishes each package whose version npm does not have yet, so bump the versions in the three `package.json` files to release.
+`.github/workflows/plugins.yml` runs the checks on every pull request that touches the plugins. On `main`, it publishes the six packages to npm when the repository has an `NPM_TOKEN` secret, and skips publishing when it does not. It publishes each package whose version npm does not have yet, so bump the versions in the six `package.json` files to release.
