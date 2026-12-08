@@ -10,27 +10,29 @@ const MENTION = /\b(GET|POST|PUT|DELETE|PATCH)\b[`\s]+(\/[\w:{}|.\-/]*)/g;
 const read = (path: string) => readFileSync(resolve(__dirname, path), 'utf8');
 const label = ({ method, path }: Route) => `${method} ${path}`;
 
-function codeRoutes(source: string): Route[] {
+function codeRoutes(source: string) {
   const routes: Route[] = [];
+  const unreadable: string[] = [];
   const visit = (node: ts.Node) => {
     if (
       ts.isCallExpression(node) &&
       ts.isPropertyAccessExpression(node.expression) &&
       ts.isIdentifier(node.expression.expression) &&
       node.expression.expression.text === 'router' &&
-      METHODS.includes(node.expression.name.text) &&
-      node.arguments[0] &&
-      ts.isStringLiteralLike(node.arguments[0])
+      node.expression.name.text !== 'use'
     ) {
-      routes.push({
-        method: node.expression.name.text.toUpperCase(),
-        path: node.arguments[0].text,
-      });
+      const method = node.expression.name.text;
+      const path = node.arguments[0];
+      if (METHODS.includes(method) && path && ts.isStringLiteralLike(path)) {
+        routes.push({ method: method.toUpperCase(), path: path.text });
+      } else {
+        unreadable.push(node.getText().split('\n')[0]!);
+      }
     }
     ts.forEachChild(node, visit);
   };
   visit(ts.createSourceFile('router.ts', source, ts.ScriptTarget.Latest, true));
-  return routes;
+  return { routes, unreadable };
 }
 
 function mentions(text: string): Route[] {
@@ -62,8 +64,17 @@ const backends = [
 ];
 
 describe.each(backends)('$doc', ({ router, doc }) => {
-  const routes = codeRoutes(read(`../../../${router}`));
+  const { routes, unreadable } = codeRoutes(read(`../../../${router}`));
   const text = read(`../../../${doc}`);
+
+  it('can read every route the router registers', () => {
+    expect(
+      unreadable.map(
+        call =>
+          `${router} registers a route this test cannot read: ${call}. Write it as router.<get|post|put|delete|patch>('/literal/path', ...).`,
+      ),
+    ).toEqual([]);
+  });
 
   it('documents every route the router registers', () => {
     const all = mentions(text);

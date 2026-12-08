@@ -5,6 +5,7 @@ on:
     paths:
       - plugins/**
       - docs/**
+      - README.md
       - package.json
       - yarn.lock
       - .yarnrc.yml
@@ -22,6 +23,7 @@ on:
     paths:
       - plugins/**
       - docs/**
+      - README.md
       - package.json
       - yarn.lock
       - .yarnrc.yml

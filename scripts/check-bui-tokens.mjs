@@ -14,7 +14,7 @@ const buiVersion = JSON.parse(
 const defined = css => new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map(m => m[1]));
 const buiTokens = defined(readFileSync(stylesPath, 'utf8'));
 
-const files = execFileSync('git', ['ls-files', 'plugins/*/src/**/*.css'], { cwd: root, encoding: 'utf8' })
+const files = execFileSync('git', ['ls-files', 'plugins/*/src/*.css'], { cwd: root, encoding: 'utf8' })
   .split('\n')
   .filter(Boolean)
   .map(file => ({
@@ -24,7 +24,7 @@ const files = execFileSync('git', ['ls-files', 'plugins/*/src/**/*.css'], { cwd:
   }));
 const local = {};
 for (const { pkg, css } of files) local[pkg] = new Set([...(local[pkg] ?? []), ...defined(css)]);
-const inline = execFileSync('git', ['ls-files', 'plugins/*/src/**/*.tsx'], { cwd: root, encoding: 'utf8' });
+const inline = execFileSync('git', ['ls-files', 'plugins/*/src/*.tsx'], { cwd: root, encoding: 'utf8' });
 for (const file of inline.split('\n').filter(Boolean)) {
   const names = readFileSync(join(root, file), 'utf8').matchAll(/['"](--[\w-]+)['"]\s*:/g);
   for (const [, name] of names) local[file.split('/')[1]]?.add(name);

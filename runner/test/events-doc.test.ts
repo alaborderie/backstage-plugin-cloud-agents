@@ -58,12 +58,12 @@ function compare(label: string, scope: string, documented: Set<string>, defined:
   const problems: string[] = [];
   for (const name of documented) {
     if (!defined.has(name)) {
-      problems.push(`${DOC} documents ${label} \`${name}\`${scope}, but ${SCHEMA} defines no such ${label}${scope}. Remove the row or add it to the schema.`);
+      problems.push(`${DOC} documents ${label} \`${name}\`${scope}, but ${SCHEMA} defines no such ${label}${scope}. Remove it or add it to the schema.`);
     }
   }
   for (const name of defined) {
     if (!documented.has(name)) {
-      problems.push(`${SCHEMA} defines ${label} \`${name}\`${scope}, but ${DOC} does not document it. Add a row for it.`);
+      problems.push(`${SCHEMA} defines ${label} \`${name}\`${scope}, but ${DOC} does not document it. Document it.`);
     }
   }
   return problems;

@@ -135,13 +135,12 @@ function docRows(text: string, heading: string) {
       if (rows.length) break;
       continue;
     }
-    const [key = '', env = ''] = line
-      .split('|')
-      .slice(1)
-      .map(cell => cell.trim().replace(/`/g, ''));
-    rows.push({ key, env });
+    const [keys = '', env = ''] = line.split('|').slice(1);
+    for (const [, key] of keys.matchAll(/`([^`]+)`/g)) {
+      rows.push({ key: key!, env: env.trim().replace(/`/g, '') });
+    }
   }
-  return rows.slice(2);
+  return rows;
 }
 
 const backends = [
