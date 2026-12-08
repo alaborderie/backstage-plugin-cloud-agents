@@ -108,6 +108,7 @@ __metadata:
     express-promise-router: "npm:^4.1.0"
     knex: "npm:^3.0.0"
     supertest: "npm:^7.0.0"
+    typescript: "npm:~5.8.0"
     zod: "npm:^3.25.76"
   languageName: unknown
   linkType: soft
