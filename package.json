@@ -15,6 +15,7 @@
     "test": "backstage-cli repo test",
     "lint": "backstage-cli repo lint",
     "dup:check": "jscpd --config .jscpd.json --baseline .jscpd-baseline.json --fail-on-new-clones 0 plugins",
+    "bui:check": "node scripts/check-bui-tokens.mjs",
     "prettier:check": "prettier --check --ignore-path .gitignore plugins README.md"
   },
   "workspaces": [

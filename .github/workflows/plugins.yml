@@ -10,6 +10,7 @@ on:
       - .yarnrc.yml
       - .node-version
       - scripts/check-node-version.mjs
+      - scripts/check-bui-tokens.mjs
       - .jscpd.json
       - .jscpd-baseline.json
       - tsconfig.json
@@ -26,6 +27,7 @@ on:
       - .yarnrc.yml
       - .node-version
       - scripts/check-node-version.mjs
+      - scripts/check-bui-tokens.mjs
       - .jscpd.json
       - .jscpd-baseline.json
       - tsconfig.json
@@ -55,6 +57,7 @@ jobs:
       - run: yarn tsc
       - run: yarn lint
       - run: yarn dup:check
+      - run: yarn bui:check
       - run: yarn prettier:check
       # The backend tests run on SQLite and on Postgres 16, which testcontainers starts in Docker.
       - run: yarn test
