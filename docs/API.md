@@ -307,6 +307,7 @@ changes it alone. An executant that needs a change asks the hub.
 - `POST /agents/:id/stop` on a hub stops the hub and every child that is not
   terminal. `POST /agents/:id/messages` on a `waiting` hub starts a run with
   reason `message`, like on a terminal agent.
+- A TLA+ model checks these rules: `plugins/.claude/skills/verify-hub-lifecycle`.
 
 ### Wake events
 
@@ -324,6 +325,8 @@ changes it alone. An executant that needs a change asks the hub.
   event, just before that run's `agent.run_started`:
   `{"type": "agent.wake", "childId": "ag_...", "childStatus": "succeeded", "ts": "ISO"}`.
 - `RunReason` gains `child`.
+- The same model checks these rules and that each queued event reaches a hub
+  run: `plugins/.claude/skills/verify-hub-lifecycle`.
 
 ### Hub run prompt
 
