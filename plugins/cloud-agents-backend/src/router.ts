@@ -48,7 +48,7 @@ const createAgentBody = z
     prompt: nonEmpty,
     title: z.string().optional(),
     tier: nonEmpty.optional(),
-    harness: z.enum(HARNESSES as [string, ...string[]]).optional(),
+    harness: z.enum(HARNESSES).optional(),
     model: nonEmpty.optional(),
     effort: nonEmpty.optional(),
     parent: z
@@ -58,7 +58,7 @@ const createAgentBody = z
         label: z.string().optional(),
       })
       .optional(),
-    kind: z.enum(AGENT_KINDS as [string, ...string[]]).optional(),
+    kind: z.enum(AGENT_KINDS).optional(),
   })
   .strip();
 
@@ -143,14 +143,10 @@ export function createRouter(deps: RouterDeps): express.Router {
       ...(body.branch !== undefined && { branch: body.branch }),
       ...(body.title !== undefined && { title: body.title }),
       ...(body.tier !== undefined && { tier: body.tier }),
-      ...(body.harness !== undefined && {
-        harness: body.harness as (typeof HARNESSES)[number],
-      }),
+      ...(body.harness !== undefined && { harness: body.harness }),
       ...(body.model !== undefined && { model: body.model }),
       ...(body.effort !== undefined && { effort: body.effort }),
-      ...(body.kind !== undefined && {
-        kind: body.kind as (typeof AGENT_KINDS)[number],
-      }),
+      ...(body.kind !== undefined && { kind: body.kind }),
       ...(body.parent !== undefined && {
         parent: {
           source: body.parent.source,
@@ -168,10 +164,7 @@ export function createRouter(deps: RouterDeps): express.Router {
     const owner = await ownerOf(req);
     const status =
       typeof req.query.status === 'string' && req.query.status
-        ? parse(
-            z.enum(AGENT_STATUSES as [string, ...string[]]),
-            req.query.status,
-          )
+        ? parse(z.enum(AGENT_STATUSES), req.query.status)
         : undefined;
     const parentId =
       typeof req.query.parentId === 'string' && req.query.parentId
@@ -179,9 +172,7 @@ export function createRouter(deps: RouterDeps): express.Router {
         : undefined;
     res.json(
       await agents.listAgents(owner, {
-        ...(status !== undefined && {
-          status: status as (typeof AGENT_STATUSES)[number],
-        }),
+        ...(status !== undefined && { status }),
         ...(parentId !== undefined && { parentId }),
       }),
     );

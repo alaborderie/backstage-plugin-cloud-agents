@@ -10,6 +10,8 @@ module.exports = (dir, extraConfig = {}) =>
     rules: {
       '@eslint-community/eslint-comments/require-description': 'error',
       '@eslint-community/eslint-comments/no-unlimited-disable': 'error',
+      '@backstage/no-mixed-plugin-imports': 'error',
+      '@backstage/no-deprecated-bui-tokens': 'error',
       ...extraConfig.rules,
     },
   });
