@@ -126,6 +126,7 @@ check_kind() {
     if [ -z "$broke" ]; then
       printf 'ERROR    TLC exited %s on %s:\n' "$code" "${left[*]}"
       tail -20 "$work/tlc.out" | sed 's/^/  /'
+      rm -rf "$work/states"
       return 2
     fi
     if is_known "$broke"; then
@@ -135,6 +136,7 @@ check_kind() {
       verdict=1
     fi
     summarize <"$work/tlc.out"
+    rm -rf "$work/states"
     echo "  TLC output: $work/tlc.out"
     local next=()
     for p in "${left[@]}"; do [ "$p" = "$broke" ] || next+=("$p"); done
