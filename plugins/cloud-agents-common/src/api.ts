@@ -4,16 +4,7 @@ import type { Harness, RunnerEvent, ToolKind } from './events';
  * docs/API.md "Agents and runs". Only a hub is ever `waiting`: it has no
  * active run, no open question of its own, and a child that is not terminal.
  */
-export type AgentStatus =
-  | 'queued'
-  | 'running'
-  | 'needs_input'
-  | 'waiting'
-  | 'succeeded'
-  | 'failed'
-  | 'stopped';
-
-export const AGENT_STATUSES: readonly AgentStatus[] = [
+export const AGENT_STATUSES = [
   'queued',
   'running',
   'needs_input',
@@ -21,12 +12,14 @@ export const AGENT_STATUSES: readonly AgentStatus[] = [
   'succeeded',
   'failed',
   'stopped',
-];
+] as const;
+
+export type AgentStatus = (typeof AGENT_STATUSES)[number];
 
 /** A task does the work; a hub splits its objective into child tasks. */
-export type AgentKind = 'task' | 'hub';
+export const AGENT_KINDS = ['task', 'hub'] as const;
 
-export const AGENT_KINDS: readonly AgentKind[] = ['task', 'hub'];
+export type AgentKind = (typeof AGENT_KINDS)[number];
 
 /** Statuses after which the event stream closes. `needs_input` is not one. */
 export const TERMINAL_AGENT_STATUSES: readonly AgentStatus[] = [

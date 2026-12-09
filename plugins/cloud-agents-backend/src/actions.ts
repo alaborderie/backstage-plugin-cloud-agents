@@ -9,8 +9,6 @@ import {
   AGENT_STATUSES,
   DEFAULT_DIGEST_WINDOW_HOURS,
   type Agent,
-  type AgentKind,
-  type AgentStatus,
 } from '@alaborderie/plugin-cloud-agents-common';
 
 /** The zod the registry hands to schema builders. */
@@ -143,7 +141,7 @@ export function registerActions(
           base: z.string().optional().describe('Default main'),
           title: z.string().optional(),
           kind: z
-            .enum(AGENT_KINDS as [AgentKind, ...AgentKind[]])
+            .enum(AGENT_KINDS)
             .optional()
             .describe('task (default) or hub'),
           branch: z
@@ -186,9 +184,7 @@ export function registerActions(
     schema: {
       input: z =>
         z.object({
-          status: z
-            .enum(AGENT_STATUSES as [AgentStatus, ...AgentStatus[]])
-            .optional(),
+          status: z.enum(AGENT_STATUSES).optional(),
           parentId: z.string().optional(),
           limit: z.number().int().min(1).max(500).optional(),
         }),

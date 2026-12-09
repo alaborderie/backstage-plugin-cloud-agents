@@ -1,7 +1,7 @@
 /** The harnesses the runner image can drive. */
-export type Harness = 'claude' | 'codex' | 'opencode';
+export const HARNESSES = ['claude', 'codex', 'opencode'] as const;
 
-export const HARNESSES: readonly Harness[] = ['claude', 'codex', 'opencode'];
+export type Harness = (typeof HARNESSES)[number];
 
 /** The runner's `tool.call.kind`. */
 export type ToolKind =
