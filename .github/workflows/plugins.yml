@@ -61,6 +61,7 @@ jobs:
       - run: yarn dup:check
       - run: yarn bui:check
       - run: yarn prettier:check
+      - run: plugins/.claude/skills/verify-hub-lifecycle/scripts/check.sh
       # The backend tests run on SQLite and on Postgres 16, which testcontainers starts in Docker.
       - run: yarn test
       - run: yarn build

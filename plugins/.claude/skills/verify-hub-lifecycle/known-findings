@@ -1,0 +1,6 @@
+# Properties the code at the sync commit breaks; check.sh with no arguments requires each to still break (SKILL.md, "Known findings").
+OneActiveRun      createAgent's startRun(child, 'initial') starts a second run when the child was stopped and messaged after its insert
+RunMeansBusy      follows from OneActiveRun: one of the two runs ends, the child turns terminal while the other still runs
+WaitingHasReason  a hub run stops its last running child (stop_by_hub) and ends; the hub waits, and the child's stop queues no wake
+QueuedHasRun      a restart between createAgent's insert and its startRun(id, 'initial') leaves the agent queued with no run
+WaitingEnds       the hub of WaitingHasReason or QueuedHasRun stays waiting forever
