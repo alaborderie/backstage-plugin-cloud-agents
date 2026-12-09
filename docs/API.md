@@ -131,6 +131,10 @@ sets the agent to `stopped`.
 - `GET /me/github/connect` starts the GitHub App user authorization (web flow
   with the App's client id and secret); its callback stores the user's
   access and refresh tokens encrypted. Runs push as that user.
+- `GET /me/github/callback?code=&state=` is the GitHub App's callback URL. It
+  consumes the one-time `state` from `GET /me/github/connect` (unknown or
+  expired: `401`; missing `code` or `state`: `400`). Otherwise it answers `302`
+  to the settings page with `?github=connected|denied|failed`.
 - `POST /me/tokens` `{"name": "..."}` -> `{"id", "token"}` (token shown once),
   `GET /me/tokens`, `DELETE /me/tokens/:id`.
 

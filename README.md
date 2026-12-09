@@ -321,6 +321,7 @@ curl -s -X POST http://localhost:7007/api/cloud-agents/me/tokens \
 yarn tsc
 yarn lint
 yarn prettier:check
+yarn bui:check
 yarn test
 yarn build
 ```
