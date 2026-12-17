@@ -1,15 +1,11 @@
 import { useEffect } from 'react';
-import {
-  Route,
-  Routes,
-  useLocation,
-  useNavigate,
-  useResolvedPath,
-} from 'react-router-dom';
+import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { useRouteRef } from '@backstage/frontend-plugin-api';
 import { ButtonLink, Tab, TabList, Tabs, VisuallyHidden } from '@backstage/ui';
 import { RiAddLine } from '@remixicon/react';
 import { isTyping, plural } from '../format';
 import { AgentsContext, BasePathContext, useAgentsSource } from '../hooks';
+import { rootRouteRef } from '../routes';
 import { AgentDetail } from './detail/AgentDetail';
 import { AgentsList } from './list/AgentsList';
 import { NewAgent } from './new/NewAgent';
@@ -71,7 +67,10 @@ function Header(props: { base: string; needsYou: number; section: string }) {
 
 /** The plugin page: agents, a new agent form, an agent's detail, and settings. */
 export function CloudAgentsRoot() {
-  const base = useResolvedPath('.').pathname.replace(/\/$/, '');
+  const base = (useRouteRef(rootRouteRef)?.() ?? '/cloud-agents').replace(
+    /\/$/,
+    '',
+  );
   const location = useLocation();
   const navigate = useNavigate();
   const agents = useAgentsSource();
