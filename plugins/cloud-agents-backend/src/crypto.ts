@@ -17,7 +17,9 @@ export class CredentialCipher {
 
   seal(plaintext: string, aad: string): string {
     const iv = randomBytes(12);
-    const cipher = createCipheriv('aes-256-gcm', this.key, iv);
+    const cipher = createCipheriv('aes-256-gcm', this.key, iv, {
+      authTagLength: 16,
+    });
     cipher.setAAD(Buffer.from(aad, 'utf8'));
     const data = Buffer.concat([
       cipher.update(plaintext, 'utf8'),
@@ -40,6 +42,7 @@ export class CredentialCipher {
       'aes-256-gcm',
       this.key,
       Buffer.from(iv, 'base64'),
+      { authTagLength: 16 },
     );
     decipher.setAAD(Buffer.from(aad, 'utf8'));
     decipher.setAuthTag(Buffer.from(tag, 'base64'));
